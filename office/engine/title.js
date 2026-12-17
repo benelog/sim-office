@@ -93,7 +93,8 @@ function renderPreview(dt) {
     preview.t = (preview.t || 0) + dt;
     preview.actor.heading = Math.sin(preview.t * 0.7) * 1.1;
     preview.actor.holder.rotation.y = preview.actor.heading;
-    if (preview.actor.mixer) preview.actor.mixer.update(dt);
+    standTick(preview.actor, elapsed);
+    animate(preview.actor, dt);
   }
   preview.renderer.render(preview.scene, preview.camera);
 }

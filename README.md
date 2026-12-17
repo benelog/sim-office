@@ -45,7 +45,8 @@ google-chrome "file://$PWD/office/index.html"
 | `tools/db.mjs`, `tools/lib/` | `db/` → `db.js`(build), DoltHub diff / push / pull / query / sql |
 | `tools/db-lint.mjs` | 데이터 검사(참조·턴 순서·보기·반응·한국어·일과·날씨·잡담) |
 | `tools/office-models.py`, `office-models-check.mjs` | Kenney·Quaternius 원본 → 소품 팩 만들기와 검사 |
-| `tools/office-characters.py`, `office-characters-check.mjs` | Quaternius → 인물·리그 만들기와 검사 |
+| `tools/office-characters.py`, `tools/characters/`, `office-characters-check.mjs` | Quaternius → 인물·리그 만들기(누가 어떻게 생겼는지는 `people.py`)와 검사 |
+| `mocap/` | 인물 동작의 원본 리그와 출처 |
 | `tools/office-check.sh`, `office-check.mjs` | 헤드리스 Chrome 점검 |
 | `kenney/<kit>/` | Kenney CC0 원본 .glb, 텍스처, 라이선스(쓰는 것만) |
 | `quaternius/<pack>/` | Quaternius CC0 원본(인물·자동차·식물·집 가구·건물·숲), 라이선스(쓰는 것만) |
@@ -72,13 +73,13 @@ node tools/db.mjs pull                  # DoltHub → office/data/db.js (공개�
 
 ## 모델: Kenney·Quaternius CC0
 
-인물은 Quaternius의 Ultimate Modular Men과 Ultimate Modular Women(같은 골격, 옷마다 머리·몸·다리·발 부품)을 부품을 섞고 옷·머리·피부색을 바꿔 22명으로 만들었습니다(키 약 0.95, 애니메이션은 남녀 리그 파일 `rig-umc`, `rig-women`에 idle walk sprint sit emote-yes emote-no interact-right). 소품은 Kenney의 도시(City Kit Commercial·Suburban), 도로(City Kit Roads), 가구(Furniture Kit 140개), 음식(Food Kit 78개), 가게 소품(Mini Market·Mini Arcade·Factory Kit 13개), 공원 소품(Nature Kit 16개, 팔레트는 도시 키트에 맞춰 다시 칠함)과 Quaternius의 자동차(Cars Pack 7개), 식물(Stylized Nature MegaKit 49개), 집 가구(Ultimate Furniture Pack 19개), 건물(Buildings Pack 9개), 마을 밖 숲(Ultimate Nature Pack 33개)을 Blender 5.2로 팩 하나씩 .glb로 합쳐 base64 js로 만듭니다. 노드 이름은 Kenney는 파일 이름 그대로, Quaternius는 게임에서 붙인 이름이고 텍스처는 .glb 안에 들어 있습니다.
+인물 31명은 Quaternius의 Ultimate Modular Men과 Women의 몸과 옷에서 시작해 얼굴·머리카락·수염·옷태를 사람마다 다시 빚은 것입니다(`tools/characters/people.py`에 이름·나이·집안·직업에 맞춘 모습). 말할 때 입이 움직이고 눈을 깜박이며, 동작은 모션 캡처를 옮긴 남녀 리그 `rig-umc`, `rig-women`의 클립 17개를 씁니다. 소품은 Kenney의 도시(City Kit Commercial·Suburban), 도로(City Kit Roads), 가구(Furniture Kit 140개), 음식(Food Kit 78개), 가게 소품(Mini Market·Mini Arcade·Factory Kit 13개), 공원 소품(Nature Kit 16개, 팔레트는 도시 키트에 맞춰 다시 칠함)과 Quaternius의 자동차(Cars Pack 7개), 식물(Stylized Nature MegaKit 49개), 집 가구(Ultimate Furniture Pack 19개), 건물(Buildings Pack 9개), 마을 밖 숲(Ultimate Nature Pack 33개)을 Blender 5.2로 팩 하나씩 .glb로 합쳐 base64 js로 만듭니다. 노드 이름은 Kenney는 파일 이름 그대로, Quaternius는 게임에서 붙인 이름이고 텍스처는 .glb 안에 들어 있습니다.
 
 ```sh
 blender -b --python tools/office-models.py                    # 전부
 blender -b --python tools/office-models.py -- city food       # 이것만
 node tools/office-models-check.mjs --sizes furniture          # 조각별 크기
-blender -b --python tools/office-characters.py                # 인물 22명과 리그 2개
+blender -b --factory-startup --python tools/office-characters.py   # 인물 31명과 리그 2개
 node tools/office-characters-check.mjs                        # 키·발·앞·리그 일치·클립·크기
 ```
 
@@ -99,6 +100,7 @@ SO_DAYS=15 TMPDIR=/tmp/claude-1000 tools/office-check.sh /tmp/claude-1000/office
 ## 저작권·출처
 
 - 인물: [Quaternius](https://quaternius.com) — [Ultimate Modular Men](https://quaternius.com/packs/ultimatemodularmen.html), [Ultimate Modular Women](https://quaternius.com/packs/ultimatemodularwomen.html)(원본 Google Drive가 다운로드 한도로 막혀 [poly.pizza 묶음](https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN)의 glb를 씀) — CC0.
+- 인물의 동작: [The 100STYLE Dataset](https://www.ianxmason.com/100style/)(Ian Mason, CC BY 4.0), [Open Motion Project](https://accad.osu.edu/research/motion-lab/mocap-system-and-data)(ACCAD / The Ohio State University, CC BY 3.0), [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu), Quaternius Universal Animation Library(CC0). 리그에 옮기며 고쳤습니다(`mocap/README.md`).
 - 소품: [Kenney](https://www.kenney.nl) — [City Kit (Commercial)](https://kenney.nl/assets/city-kit-commercial), [City Kit (Suburban)](https://kenney.nl/assets/city-kit-suburban), [City Kit (Roads)](https://kenney.nl/assets/city-kit-roads), [Furniture Kit](https://kenney.nl/assets/furniture-kit), [Food Kit](https://kenney.nl/assets/food-kit), [Mini Market](https://kenney.nl/assets/mini-market), [Mini Arcade](https://kenney.nl/assets/mini-arcade), [Factory Kit](https://kenney.nl/assets/factory-kit), [Nature Kit](https://kenney.nl/assets/nature-kit) — CC0.
 - 소품: [Quaternius](https://quaternius.com) — [Cars Pack](https://quaternius.com/packs/cars.html)(달리는 차와 주차된 차 전부), [Stylized Nature MegaKit](https://quaternius.com/packs/stylizednaturemegakit.html)(무료 standard판), [Ultimate Furniture Pack](https://quaternius.com/packs/ultimatefurniture.html), [Buildings Pack](https://quaternius.com/packs/buildings.html), [Ultimate Nature Pack](https://quaternius.com/packs/ultimatenature.html) — CC0.
 - three.js — MIT (`vendor/three.LICENSE`). Yuka — MIT (`vendor/yuka.LICENSE`).

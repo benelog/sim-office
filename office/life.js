@@ -9,7 +9,7 @@
      lane through each cell, picks a way at every junction, turns round at a dead end, rolls its wheels, slows
      and stops for people, cars and red lights in front, and pushes you out of its way (it never runs you over).
      Lanes blocked by a parked car (a solid on the lane) are never entered. Headlights and tail lights after 19:30.
-   - Passers-by: people not in the zone's cast walk round the blocks on the sidewalks (A* legs between the
+   - Passers-by: people of the street (CROWD, nobody of the cast) walk round the blocks on the sidewalks (A* legs between the
      corners, one search a frame through the engine), as Yuka Vehicles that keep apart and step round you
      (Separation, ObstacleAvoidance), and wave when you come close. You cannot talk to them.
    - Somebody sits on a park bench or a diner chair.
@@ -419,19 +419,16 @@
     }
 
     // ------------------------------------------------------------ people: passers-by and sitters
-    // who can be a passer-by: people nobody in the cast is (man-*, woman-*), then people from the cast who are not in
-    // this zone; never the player's own look
-    const npcRows = ((window.SO_DB || {}).npcs || []);
+    // who can be a passer-by: the people of the street (tools/characters/people.py: nobody of the cast), each once as
+    // they are and once in other clothes (engine/person.js redress)
+    const CROWD = ['man-street-1', 'man-street-2', 'man-street-3', 'man-street-4', 'woman-street-1', 'woman-street-2', 'woman-street-3'];
     function castModels() {
-      const inZone = new Set(Object.values(api.npcs || {}).map(a => a.model)), cast = new Set(npcRows.map(n => n.model));
-      if (api.player) inZone.add(api.player.model);
-      const ready = (m) => api.packReady(m) && !inZone.has(m);
-      const fresh = api.models.filter(m => /^(man|woman)-/.test(m) && ready(m));
+      const there = CROWD.filter(m => api.packReady(m));
       const shuffle = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
-      return shuffle(fresh.filter(m => !cast.has(m))).concat(shuffle(fresh.filter(m => cast.has(m))));
+      return shuffle(there.map(m => [m, 0])).concat(shuffle(there.map(m => [m, 1 + Math.floor(Math.random() * 5)])));
     }
-    function person(model, id) {
-      const a = api.actor(model, { id });
+    function person([model, variant], id) {
+      const a = api.actor(model, { id, variant });
       root.add(a.holder);
       a.mover = { x: 0, z: 0, r: 0.22 };
       api.movers.push(a.mover);
@@ -657,9 +654,7 @@
       if (api.packReady('cars')) startCars();
       else api.loadPack('cars').then(startCars);
     }
-    // the cast's looks are loaded first (quick when they already are), so passers-by match the people of the game
-    const looks = Array.from(new Set(npcRows.map(n => n.model).filter(m => /^(man|woman)-/.test(m))));
-    Promise.all(looks.map(m => api.loadPack(m))).then(() => {
+    if (cells.size || zone === 'diner') Promise.all(CROWD.map(m => api.loadPack(m))).then(() => {
       if (dead) return;
       const models = castModels();
       if (cells.size) startWalkers(models);

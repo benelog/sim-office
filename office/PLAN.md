@@ -88,7 +88,8 @@ db/world/*.mjs, db/scenarios/<주인공>/*.mjs   # 데이터의 원본 (C, D, �
 tools/db.mjs, tools/lib/              # db/ → db.js(build), DoltHub diff / push / pull / query / sql
 tools/db-lint.mjs                     # 데이터 검사
 tools/office-models.py                # Kenney·Quaternius 원본 → office/models/*.js (B)
-tools/office-characters.py            # Quaternius → office/models/man-*, woman-*, rig-*.js
+tools/office-characters.py            # Quaternius + mocap/ → office/models/man-*, woman-*, rig-*.js
+tools/characters/                     # 인물: people.py(누가 어떻게 생겼는지), body.py, faces.py, ears.py, glb.py
 tools/office-check.sh, office-check.mjs   # 헤드리스 Chrome 점검 (A1)
 kenney/<pack>/…glb + License.txt      # 쓰는 원본만 복사 (B)
 quaternius/<pack>/ + License.txt      # 쓰는 원본만 복사 (B)
@@ -138,11 +139,11 @@ quaternius/<pack>/ + License.txt      # 쓰는 원본만 복사 (B)
 | tyler | Tyler, weekend cashier (마켓) | man-hoodie-2 | market_checkout |
 | marisol | Marisol, evening server (다이너) | woman-punk | diner_counter |
 | hector | Hector, server, weekends (다이너) | man-adventurer | diner_counter |
-| naomi | Naomi, host (하버 그릴, 월~금) | woman-suit-2(Kelly와 같은 모델) | grill_host |
-| theo | Theo, server and bartender (하버 그릴, 수~일) | man-suit(Greg와 같은 모델) | grill_bar |
+| naomi | Naomi, host (하버 그릴, 월~금) | woman-suit-3 | grill_host |
+| theo | Theo, server and bartender (하버 그릴, 수~일) | man-suit-3 | grill_bar |
 | jess | Jess, weekend barista (커피 카트) | woman-adventurer | coffee_cart |
 
-플레이어 기본 모델 man-casual-3. 고를 수 있는 8명(캐스트가 안 쓰는 모습): man-casual-3 man-hoodie-2 man-suit-2 man-adventurer woman-casual woman-formal woman-adventurer woman-punk. 인물 모델은 겹쳐도 됩니다(행인은 캐스트가 안 쓰는 모습을 먼저 씀, `office/life.js`).
+주인공의 모델은 `heroes.model`(위 표). 캐스트는 모두 서로 다른 모델이고(검사기가 확인), 생김새는 이름·나이·집안·직업에 맞춰 `tools/characters/people.py`에 적습니다. 거리의 행인은 캐스트가 아닌 `man-street-1…4`, `woman-street-1…3`이며 같은 사람이 두 번 나오면 다른 색 옷을 입습니다(`redress`, `office/life.js`의 `CROWD`).
 
 ### 에피소드 id 규칙
 `d<날>_<이름>` (예 `d1_badge`, `d3_one_on_one`, `d11_checkin`). 주말·반복은 `w_` (예 `w_market`). 턴은 3~6개. `prompt`는 의도(정답의 낱말·관용구를 쓰지 않음, 앞에서 나오지 않은 사실만 담음). `distractors`는 3개, **그럴듯한 오답**: 정답과 비슷한 길이·말투로, 사실이 틀리거나(앞 대화·상황과 어긋남), 상대·순간에 맞지 않거나(무례·지나친 약속·떠넘기기), 묻는 말을 잘못 알아들은 것. 엉뚱한 말·문법 오류는 쓰지 않음. `reactions`는 각 오답에 대한 상대의 한마디. 화면에 보이는 모든 글에 `_ko`(`line_ko`, `model_ko`, `distractors_ko`, `reactions_ko`). `answers`·`hints`는 남아 있지만 안 씀. `phrases`는 에피소드마다 4~8개, `id`는 `<episode>.<slug>`.
@@ -155,7 +156,7 @@ Kenney·Quaternius CC0 팩(원본은 `kenney/<pack>/`, `quaternius/<pack>/`). Bl
 
 | pack | 원본 | 노드(Kenney는 파일 이름 그대로, Quaternius는 게임 이름) | 게임 기본 배율 |
 |---|---|---|---|
-| `man-*`, `woman-*` (22개) + `rig-umc`, `rig-women` | Quaternius Ultimate Modular Men·Women (`tools/office-characters.py`) | 인물 파일은 골격+스킨 메시(애니메이션 없음, extras `rig`), 리그 파일에 클립 idle walk sprint sit emote-yes emote-no interact-right | 1 (키 남 0.96, 여 0.94) |
+| `man-*`, `woman-*` (31개) + `rig-umc`, `rig-women` | Quaternius Ultimate Modular Men·Women을 다시 빚음 + 모션 캡처 (`tools/office-characters.py`) | 인물 파일은 골격+스킨 메시+얼굴 그림(애니메이션 없음), 리그 파일에 클립 17개(목록은 `office/models/README.md`) | 1 (사람마다 `tall`·`broad`) |
 | `city` | city-kit-commercial 2.1, city-kit-suburban | building-a…h, building-skyscraper-a…c, detail-awning, detail-awning-wide, detail-parasol-a, detail-parasol-b, building-type-a…h, tree-large, tree-small, fence, fence-1x3, planter, driveway-short, path-short | 3 |
 | `roads` | city-kit-roads | road-straight, road-straight-half, road-crossroad, road-crossroad-line, road-intersection, road-intersection-line, road-bend, road-bend-sidewalk, road-curve, road-crossing, road-end, road-side, road-square, tile-low, light-square, light-square-double, light-curved, traffic-light, road-sign-stop, road-sign-street, construction-cone, construction-barrier, dumpster, electricity-pole, sign-highway | 3 |
 | `cars` | Quaternius Cars Pack (`quaternius/cars/*.fbx`) | sedan, hatchback, sports-car, sports-car-2, suv, taxi, police (차 노드 = 자식 `<차>_body`, `_wheel-back`(뒷바퀴 둘), `_wheel-front-left`, `_wheel-front-right`; 바퀴 원점은 차축, 도장 재질은 `paint…`, 전조등·후미등 재질 `Headlights`·`TailLights`) | 0.5 |
@@ -169,7 +170,7 @@ Kenney·Quaternius CC0 팩(원본은 `kenney/<pack>/`, `quaternius/<pack>/`). Bl
 
 food: apple banana orange lemon grapes strawberry watermelon pear cherries avocado tomato onion carrot broccoli cabbage corn pepper paprika mushroom pumpkin egg bread loaf loaf-baguette croissant muffin donut donut-sprinkles cookie cupcake cake-slicer pancakes waffle burger burger-cheese fries hot-dog pizza pizza-box sandwich sub salad taco sushi-salmon maki-salmon rice-ball chinese bowl-soup bowl-cereal plate plate-dinner glass mug cup-coffee cup-tea frappe soda soda-can soda-bottle bottle-ketchup peanut-butter honey cheese bacon meat-patty sausage turkey fish can carton carton-small bag styrofoam ice-cream popsicle candy-bar chocolate barrel.
 
-크기 목표: 팩 하나 3MB(base64) 이하, 인물 파일 400KB 이하(지금 75~299KB). 팩마다 노드 목록·크기를 `office/models/README.md`에 적습니다. 원본 .glb와 `License.txt`는 `kenney/<pack>/`에 복사(쓴 것만). Quaternius 원본은 `quaternius/<pack>/`.
+크기 목표: 팩 하나 3MB(base64) 이하, 인물 파일 600KB 이하. 팩마다 노드 목록·크기를 `office/models/README.md`에 적습니다. 원본 .glb와 `License.txt`는 `kenney/<pack>/`에 복사(쓴 것만). Quaternius 원본은 `quaternius/<pack>/`.
 
 좌표계: glTF Y-up. Kenney 도시 타일은 1×1(배율 3이면 3×3), 인물 키 약 0.95, 가구 벽 높이 1.29, 의자 좌판 0.24. 차는 원본 길이 3.3~4.2(배율 0.5 → 1.65~2.1).
 
@@ -225,4 +226,4 @@ SO_ZONES.office = {
 
 ## 7. 저작권·표기
 
-Kenney 에셋은 CC0(표기 권장: "Kenney (www.kenney.nl)"), Quaternius 에셋도 CC0(quaternius.com). three.js·Yuka는 MIT. 물(`office/engine/water.js`)은 Humpalumps의 Ultra Water(MIT, `vendor/ultra-water.LICENSE`)를 옮긴 것. 대사·표현은 전부 자체 저작, 실제 회사·인물 이름을 쓰지 않습니다(Seaside Labs, Summit Retail, Fairview는 가상). 안내는 영어 기본, 한국어는 `_ko`.
+Kenney 에셋은 CC0(표기 권장: "Kenney (www.kenney.nl)"), Quaternius 에셋도 CC0(quaternius.com). 인물의 동작에는 100STYLE(CC BY 4.0)과 ACCAD Open Motion Project(CC BY 3.0)가 있어 **표기가 의무**입니다(`mocap/README.md`, 제목 화면의 크레딧). three.js·Yuka는 MIT. 물(`office/engine/water.js`)은 Humpalumps의 Ultra Water(MIT, `vendor/ultra-water.LICENSE`)를 옮긴 것. 대사·표현은 전부 자체 저작, 실제 회사·인물 이름을 쓰지 않습니다(Seaside Labs, Summit Retail, Fairview는 가상). 안내는 영어 기본, 한국어는 `_ko`.

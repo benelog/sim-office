@@ -270,8 +270,8 @@
 
     // ----- the other runners
     const rivals = [];
-    // looks nobody in the town wears (office/models/<look>.js, loaded when the run starts)
-    const pick = ['woman-adventurer', 'man-hoodie-2', 'woman-punk', 'man-adventurer'].filter(m => m !== opts.model).slice(0, 3);
+    // dressed for it (office/models/<look>.js, loaded when the run starts)
+    const pick = ['woman-street-3', 'man-street-4', 'man-hoodie-2', 'woman-formal'].filter(m => m !== opts.model).slice(0, 3);
     [[3.05, -0.6, 'Morning!'], [3.75, -0.15, 'Nice pace!'], [4.45, 0.3, 'Looking good!']].forEach(([speed, side, hello], i) => {
       const model = pick[i];
       if (!model) return;

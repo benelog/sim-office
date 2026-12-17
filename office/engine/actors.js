@@ -81,13 +81,13 @@ function gripPoint(root, bone, isHand, key) {
 function makeActor(id, model, opts) {
   opts = opts || {};
   const holder = new T.Group();
-  let root, mixer = null;
+  let root, mixer = null, face = null;
   const actions = {};
   if (packReady(model)) {
     const g = packs[model].gltf;
     root = T.SkeletonUtils.clone(g.scene);
-    outline(root, 0.5);
     shadows(root, true);
+    if (packs[model].person) { face = dressPerson(root, packs[model]); if (opts.variant) redress(root, packs[model], opts.variant); }
     const rig = packs[model].rig, clips = g.animations.length ? g.animations : rig && packReady(rig) ? packs[rig].gltf.animations : [];
     if (clips.length) {
       mixer = new T.AnimationMixer(root);
@@ -104,12 +104,16 @@ function makeActor(id, model, opts) {
   const a = { id, model, holder, root, mixer, actions, current: null, after: null, hold: false, pos: holder.position, heading: 0, want: null,
     bubbleY: BUBBLE_Y, name: opts.name || id, row: opts.row || null, place: null, sit: false, mark: null, chatIdx: -1,
     idleAnim: 'idle', headBone: findBone(root, HEAD_BONE), look: 0, lookNow: 0, headQ: null, cup: null,
-    walkSpeed: packs[model] && packs[model].walkSpeed || 0, runSpeed: packs[model] && packs[model].runSpeed || 0 };
+    face, stand: null, gait: null, speeds: {} };
+  const tall = face ? packs[model].person.tall : 1;
+  Object.entries(packs[model] && packs[model].speeds || {}).forEach(([k, v]) => { a.speeds[k] = v * tall; });
   if (mixer) mixer.addEventListener('finished', () => { const next = a.after || rest(a); a.after = null; play(a, next, { fade: 0.3 }); });
   play(a, 'idle', { fade: 0 });
   return a;
 }
-const rest = (a) => a.sit ? 'sit' : (a.idleAnim || 'idle');
+// what they do when they do nothing: sit or stand (engine/person.js standTick: how), and talk while a bubble of theirs is up
+const rest = (a) => a.sit ? (speaking(a) && a.actions['sit-talk'] ? 'sit-talk' : 'sit')
+  : speaking(a) && a.actions.talk && !a.cup && !(a.brolly && a.brolly.visible) ? 'talk' : a.cup ? a.idleAnim : a.stand || a.idleAnim || 'idle';
 // a cup in the right hand (holding-right pose); kept upright whatever the arm does. Left out when the model has
 // no holding-right clip or no hand/arm bone, or the food pack is missing.
 function holdCup(a, on) {
@@ -128,7 +132,8 @@ function holdCup(a, on) {
   const g = new T.Group();
   cup.traverse(o => { if (o.isMesh) o.castShadow = true; });
   const cb = new T.Box3().setFromObject(cup);
-  if (!cb.isEmpty()) cup.position.y = -(cb.min.y + cb.max.y) / 2;       // the hand holds it round the middle
+  // the hand holds it round the middle: the cup before the fingers, not round them
+  if (!cb.isEmpty()) cup.position.set(0, -(cb.min.y + cb.max.y) / 2, (cb.max.z - cb.min.z) * 0.62);
   g.add(cup);
   a.root.updateMatrixWorld(true);
   const s = new T.Vector3();
@@ -144,6 +149,7 @@ function holdCup(a, on) {
 const upV = new T.Vector3(0, 1, 0), qA = new T.Quaternion(), qB = new T.Quaternion(), axisV = new T.Vector3();
 function animate(a, dt) {
   const b = a.headBone;
+  faceTick(a, dt);
   if (b && a.headQ) { b.quaternion.multiply(qA.copy(a.headQ).invert()); a.headQ = null; }
   if (a.mixer) a.mixer.update(dt);
   a.lookNow += (a.look - a.lookNow) * (1 - Math.exp(-dt * 3));
@@ -185,10 +191,8 @@ const gesturing = (a) => a.current && a.current.loop === T.LoopOnce && a.current
 function locomotion(a, speed) {
   if (!a.mixer || gesturing(a)) return;
   if (!speed) { play(a, rest(a)); return; }
-  // the clip's speed follows the ground speed: by the rig's walk_speed / run_speed (feet do not slide) when it says
-  if (Math.abs(speed) > WALK + 0.1 && a.actions.sprint) { play(a, 'sprint'); if (a.current && a.runSpeed) a.current.timeScale = Math.abs(speed) / a.runSpeed; }
-  else {
-    play(a, 'walk');
-    if (a.current) a.current.timeScale = Math.sign(speed) * (a.walkSpeed ? Math.abs(speed) / a.walkSpeed : Math.max(0.6, Math.abs(speed) / WALK) * 1.1);
-  }
+  a.stand = null;
+  if (stride(a, speed)) return;          // the rig's cycle for this speed, played so that the feet do not slide
+  play(a, Math.abs(speed) > WALK + 0.1 && a.actions.sprint ? 'sprint' : 'walk');
+  if (a.current) a.current.timeScale = Math.sign(speed) * Math.max(0.6, Math.abs(speed) / WALK) * 1.1;
 }

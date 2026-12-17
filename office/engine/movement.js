@@ -61,7 +61,8 @@ function playerTick(dt) {
   }
   locomotion(player, speed);
   player.holder.rotation.y = player.heading;
-  if (player.mixer) player.mixer.update(dt);
+  if (!speed) standTick(player, elapsed);
+  animate(player, dt);
 }
 const NPC_WALK = 1.0, GESTURES = ['emote-yes', 'interact-right', 'pick-up'];
 function npcTick(dt, t) {
@@ -93,6 +94,7 @@ function npcTick(dt, t) {
         }
       }
     } else a.look = 0;
+    if (a.sit) { if (a.mixer && !a.walk && !gesturing(a)) play(a, rest(a), { fade: 0.5 }); } else standTick(a, t);
     animate(a, dt);
   });
 }

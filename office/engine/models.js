@@ -18,7 +18,8 @@ function loadPack(name) {
     if (!have()) { try { await loadScript(`models/${name}.js`); } catch (e) { /* reported below */ } }
     if (!have()) { p.status = 'missing'; pendingMissing.push(name); return null; }
     const g = await new Promise((ok, fail) => new T.GLTFLoader().parse(b64(have()), '', ok, fail));
-    g.scene.traverse(o => {
+    if (isPerson(g)) p.person = await preparePerson(g, name);          // engine/person.js: their own material and face
+    else g.scene.traverse(o => {
       if (o.isMesh) {
         o.material = Array.isArray(o.material) ? o.material.map(toonOf) : toonOf(o.material);
         if (o.isSkinnedMesh) o.frustumCulled = false;
@@ -29,14 +30,9 @@ function loadPack(name) {
     // a person without clips of their own names the pack that has them (glTF extras {"rig": "rig-umc"}): load it too
     g.scene.traverse(o => { if (!p.rig && o.userData && typeof o.userData.rig === 'string' && o.userData.rig !== name) p.rig = o.userData.rig; });
     if (p.rig && !g.animations.length) await loadPack(p.rig);
-    // a person's mesh has smooth normals (small files, a clean ink line); it is lit flat, the look of the low-poly pack
-    if (p.rig) g.scene.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.flatShading = true; m.needsUpdate = true; }); });
-    g.scene.traverse(o => {           // a rig tells how fast its walk and run cycles move the feet (units per second)
-      const u = o.userData || {};
-      if (+u.walk_speed) p.walkSpeed = +u.walk_speed;
-      if (+u.run_speed) p.runSpeed = +u.run_speed;
-    });
-    if (p.rig && packs[p.rig]) { p.walkSpeed = p.walkSpeed || packs[p.rig].walkSpeed; p.runSpeed = p.runSpeed || packs[p.rig].runSpeed; }
+    // a rig tells how fast the feet of its walk and run cycles go over the ground (units per second, by clip)
+    g.scene.traverse(o => { if (o.userData && o.userData.speeds) p.speeds = o.userData.speeds; });
+    if (p.rig && packs[p.rig]) p.speeds = packs[p.rig].speeds;
     p.gltf = g;
     p.status = 'ok';
     return g;

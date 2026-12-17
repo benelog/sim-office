@@ -34,63 +34,68 @@ node tools/office-models-check.mjs --box cars homeware # office/zones/index.js�
 - 재질: 텍스처 팩은 재질 하나 `colormap`(도시 팩은 `colormap`(상가)과 `colormap-suburban`(주택) 두 개). 가구는 텍스처 없이 색 재질 15개를 조각들이 공유: `wood woodDark metal metalLight metalMedium metalDark glass(알파 0.5, BLEND) carpet carpetDarker carpetWhite carpetBlue fur plant lamp _defaultMat(흰색: 벽·세면대 등)`.
 - 텍스처 샘플러: 도시(상가)·도로·차는 LINEAR, 주택·음식은 NEAREST(원본 그대로).
 
-## 인물 (Quaternius) — `man-*`, `woman-*`, 공유 리그 `rig-umc`, `rig-women`
+## 인물 — `man-*`, `woman-*`(31명), 공유 리그 `rig-umc`, `rig-women`
 
-`tools/office-characters.py`가 Quaternius CC0 팩으로 만듭니다(2026-09-26에 Kenney Mini Characters 12명을 대체). 엔진은 인물을 불러올 때 `userData.rig`의 리그 팩도 읽어 그 클립을 쓰고, 사람 재질은 플랫 셰이딩, 잉크 외곽선은 절반 두께로 그립니다.
+`tools/office-characters.py`가 만듭니다(2026-12-18에 새로 씀). 몸과 옷은 Quaternius의 CC0 부품에서 시작하지만 머리·얼굴·귀·머리카락·수염·옷 주름·관절은 `tools/characters/`에서 다시 빚습니다. 방식은 같은 저자의 「신촌 캠퍼스 1997」(yonsei-1997)에서 가져왔습니다.
 
 ```sh
-blender -b --python tools/office-characters.py                       # 인물 22개 + 리그 2개 (15초)
-blender -b --python tools/office-characters.py -- man-suit rig-umc   # 이것만 ('men', 'women', 'rigs'도 됨)
-blender -b --python tools/office-characters.py -- --list             # id, 원본 부품, 옷 설명
-node tools/office-characters-check.mjs [--anims]                     # 키·발·앞(+Z)·리그와 뼈 일치·클립·크기 (문제 있으면 exit 1)
+blender -b --factory-startup --python tools/office-characters.py                       # 전부 (Blender 4개를 함께 돌려 약 1분 반)
+blender -b --factory-startup --python tools/office-characters.py -- man-suit rig-umc   # 이것만 ('men', 'women', 'rigs'도 됨)
+blender -b --factory-startup --python tools/office-characters.py -- --list             # id, 누구, 모습
+node tools/office-characters-check.mjs [--anims]                     # 키·발·앞(+Z)·리그와 뼈·클립·얼굴 그림·크기, 캐스트마다 다른 모습인지
 ```
 
-- 원본: `quaternius/ultimate-modular-characters/`([Ultimate Modular Men](https://quaternius.com/packs/ultimatemodularmen.html): `Suit Casual_2 Casual_Hoodie Worker Adventurer Farmer.gltf`, Quaternius가 `Humans_Master.blend`에서 내보낸 것; 마스터 blend 12MB와 쓰지 않은 King·Spacesuit·Swat·Beach·Punk는 복사하지 않음)와 `quaternius/ultimate-modular-women/`([Ultimate Modular Women](https://quaternius.com/packs/ultimatemodularwomen.html): `Casual Formal Suit Adventurer Punk.glb`; 쓰지 않은 Worker·SciFi·Soldier·Witch·Medieval은 복사하지 않음). 둘 다 CC0, `License.txt`.
-  여성 팩은 Google Drive가 다운로드 한도로 파일을 막아, 같은 팩의 FBX를 [poly.pizza](https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN)가 glb로 변환해 주는 것을 받았습니다(FBX2glTF: 골격이 배율 100의 `RootNode` 아래, 액션 이름 `CharacterArmature|…`, 키 시간이 1.25배 느림, `Formad_Head`(오타)). 빌드 스크립트의 `normalize_fbx()`가 남성 팩과 같은 모양으로 되돌립니다.
-- **인물 파일에는 애니메이션이 없습니다.** 골격(최상위 노드 = id, glTF extras `{"rig": "rig-umc"}` → three.js `userData.rig`)과 스킨 메시 하나(`<id>-mesh`)만. 애니메이션은 리그 파일 하나에 있고, 같은 리그의 인물은 뼈 이름·쉬는 자세가 같아서(검사기가 확인) 리그의 `AnimationClip`을 인물 복제본에 그대로 틀면 됩니다(`AnimationMixer(인물)`, `clipAction(rig.animations[…])`).
-- 규격: 발밑 y=0, 정면 +Z, 키 남 0.96·여 0.94(배율은 메시와 뼈에 구워 넣음, 엔진 배율 1). 쉬는 자세는 T자. 텍스처·UV 없음, 재질은 색만(Skin, Hair, Shirt …). 정점을 공유하는 부드러운 법선이라 파일이 작습니다(플랫 셰이딩은 엔진에서). 스킨 가중치는 정규화된 unsigned byte.
-- 두 팩 모두 뼈 62개(손가락 포함)의 같은 골격 `CharacterArmature`이고 옷마다 머리·몸·다리·발 네 부품이라, 남녀 모두 여러 옷의 부품을 조립해 만듭니다(정장 몸에 다른 머리). 쉬는 자세는 팩마다 조금 달라 리그를 둘로 나눕니다. 손가락은 idle 첫 프레임의 편하게 굽힌 모양을 쉬는 자세로 구워 넣고 클립에서 손가락 채널을 뺐습니다.
-- 리그 클립(엔진 이름): `idle walk sprint sit emote-yes emote-no interact-right`
+| 파일 | 하는 일 |
+|---|---|
+| `tools/characters/people.py` | **누가 어떻게 생겼는지**: 피부·머리·옷 색, 얼굴 생김새, 키와 몸집, 수염·안경·앞치마. 모습을 바꿀 때는 여기를 고칩니다 |
+| `tools/characters/body.py` | 부품을 조립해 머리뼈·목·손·머리카락(`HAIR_STYLES`)·수염·옷태·바지통을 빚고 관절 뼈(`Cap` 어깨, `Elbow`, `Knee`)를 넣음 |
+| `tools/characters/faces.py`, `ears.py` | 얼굴 그림(멀리 384×256, 가까이 512×512 webp)과 귀 |
+| `tools/characters/glb.py` | 이 게임의 크기와 형식으로 쌈 |
+| `mocap/` | 모션 캡처를 옮긴 리그 원본과 출처 |
+| `office/engine/person.js` | 게임에서 그리는 재질(옷 주름·데님·체크·머릿결), 눈 깜박임·말할 때의 입, 서 있는 버릇, 걸음걸이, 행인의 옷 갈아입히기(`redress`) |
 
-| 클립 | rig-umc (남) | rig-women (여) |
-|---|---|---|
-| idle | Idle_Neutral (1.67초) | 같음 |
-| walk | Walk (1.33초) | 같음 |
-| sprint | Run (0.8초) | 같음 |
-| sit | 만듦: 정지 자세, 엉덩이 관절 0.29(의자 좌판 0.24 위), 허벅지 수평, 정강이 수직, 손은 허벅지 위 | 같게 만듦 |
-| emote-yes | Wave | 같음 |
-| emote-no | 만듦: 고개 젓기 (1.67초) | 만듦: 고개 젓기 |
-| interact-right | Interact (오른손을 앞으로, 1.27초) | 같음 |
+- 원본: `quaternius/ultimate-modular-characters/`([Ultimate Modular Men](https://quaternius.com/packs/ultimatemodularmen.html))와 `quaternius/ultimate-modular-women/`([Ultimate Modular Women](https://quaternius.com/packs/ultimatemodularwomen.html)). 둘 다 CC0, `License.txt`. 여성 팩은 [poly.pizza](https://poly.pizza/bundle/Ultimate-Modular-Women-Pack-aCBDXDdTNN)가 FBX를 변환한 glb입니다.
+- **인물 파일에는 애니메이션이 없습니다.** 골격(최상위 노드 = id)과 스킨 메시 하나뿐이고, 같은 리그의 인물은 뼈 이름·쉬는 자세가 같아서(검사기가 확인) 리그의 클립을 그대로 틉니다. `Cap`·`Elbow`·`Knee` 뼈는 리그에 없고 엔진이 그릴 때마다 돌립니다.
+- 규격: 발밑 y=0, 정면 +Z, 쉬는 자세는 T자. 모델의 키는 모두 같은 몸에서 나오고 사람마다 다른 키·몸집은 extras `tall`·`broad`로 엔진이 배율을 줍니다(보이는 키 0.86~1.00).
+- 파일에 담긴 것: 양자화한 정점(`POSITION`은 short × extras `reach`), `_PART`(팔레트 번호·그늘), `_LEG`(다리·머리카락의 결), extras `rig hair tall broad face reach palette`, 그리고 얼굴 그림 `SO_FACES[id] = {far, near}`. 파일 하나는 600KB 이하.
+- 리그 extras: `speeds`(걸음마다 발이 미끄러지지 않는 속도, 단위/초), `seat` 0.24.
+- 클립: `idle idle-shift idle-look idle-fold talk phone walk-slow walk walk-fast walk-brisk sprint run sit sit-talk emote-yes emote-no interact-right`. 동작의 출처와 라이선스는 `mocap/README.md`.
 
-- 리그 extras: `walk_speed` 0.67 / 0.68, `run_speed` 1.56 / 1.58(원본 걸음 주기에서 발이 땅에 붙어 뒤로 가는 속도, 단위/초: 엔진 이동 속도에 맞춰 `timeScale = 속도 / walk_speed`로 틀면 발이 미끄러지지 않음), `seat` 0.24.
-- 빠진 것: `interact-left`, `pick-up`, `holding-*`, `crouch`, `jump`, `drive`, `static`(엔진은 없는 클립을 비슷한 것으로 대신 틀어야 함).
-
-| id | KB | 원본 부품(머리/몸/다리/발) | 모습 | 쓰는 곳 |
-|---|---|---|---|---|
-| rig-umc | 133 | Suit.gltf의 애니메이션 | | |
-| rig-women | 130 | Casual.glb의 애니메이션 | | |
-| man-suit | 236 | Suit/Suit/Suit/Suit | 남색 정장, 빨간 넥타이, 회색 머리 | greg |
-| man-suit-2 | 215 | Casual_2/Suit/Suit/Suit | 회색 정장, 파란 넥타이 | 플레이어 |
-| man-casual | 228 | Suit/Casual_2/Casual_2/Suit | 파란 폴로, 카키 바지 | tom |
-| man-casual-2 | 215 | Casual_Hoodie/Casual_2/Casual_2/Casual_2 | 짙은 회색 티, 청바지 | sam |
-| man-casual-3 | 220 | Casual_Hoodie/Suit/Casual_2/Suit | 갈색 재킷, 하늘색 셔츠, 청바지 | 플레이어 |
-| man-hoodie | 275 | Adventurer/Casual_Hoodie/Casual_2/Casual_2 | 초록 후디, 청바지, 수염 | derek |
-| man-hoodie-2 | 219 | Casual_Hoodie/Casual_Hoodie/Casual_2/Casual_Hoodie | 남색 후디, 청바지 | 플레이어 |
-| man-worker | 228 | Casual_Hoodie/Worker/Casual_2/Worker | 초록 매장 조끼, 흰 셔츠 | mike |
-| man-worker-2 | 244 | Suit/Worker/Suit/Suit | 남색 제복 조끼, 청회색 셔츠 | lee |
-| man-farmer | 290 | Adventurer/Farmer/Farmer/Farmer | 멜빵바지, 빨간 셔츠, 회색 머리·수염 | carl |
-| man-adventurer | 299 | Adventurer 전부(배낭 뺌) | 야전 재킷, 카고 바지, 수염 | 플레이어 |
-| woman-suit | 229 | Casual/Suit/Suit/Suit | 남색 바지 정장, 흰 블라우스, 검은 머리 | maya |
-| woman-suit-2 | 229 | Formal/Suit/Suit/Suit | 버건디 정장(호텔 유니폼), 갈색 머리 | kelly |
-| woman-casual | 227 | Casual/Casual/Casual/Casual | 세이지색 티, 짙은 바지, 긴 검은 머리 | 플레이어 |
-| woman-casual-2 | 227 | Casual/Casual/Casual/Casual | 청록 상의, 짙은 회색 바지 | priya |
-| woman-casual-3 | 227 | Casual/Casual/Casual/Casual | 분홍 다이너 티, 검은 바지 | rosa |
-| woman-formal | 221 | Formal/Formal/Formal/Formal | 빨간 원피스, 금발 | 플레이어 |
-| woman-formal-2 | 221 | Formal/Formal/Formal/Formal | 짙은 청록 원피스, 검은 머리 | linda |
-| woman-formal-3 | 221 | Formal/Formal/Formal/Formal | 남색 유니폼 원피스, 적갈색 머리 | amy |
-| woman-adventurer | 253 | Adventurer/Adventurer/Adventurer/Adventurer | 야상 재킷, 반바지, 부츠, 짧은 갈색 머리 | 플레이어 |
-| woman-adventurer-2 | 253 | Adventurer/Adventurer/Adventurer/Adventurer | 겨자색 셔츠, 반바지, 적갈색 머리 | nina |
-| woman-punk | 255 | Casual/Punk/Punk/Punk | 파란 크롭 톱, 검은 바지 | 플레이어 |
+| id | KB | 누구 | 쓰는 곳 |
+|---|---|---|---|
+| rig-umc | 279 | 공유 리그(클립 17개) | |
+| rig-women | 297 | 공유 리그(클립 17개) | |
+| man-casual-3 | 519 | Jun Kim, 27, from Seoul: blue checked shirt over a white tee, dark jeans, white trainers; a two-block cut | jun |
+| man-hoodie | 537 | Derek Alvarez, 38, Mexican American: green hoodie, jeans, grey trainers; short curls, a trimmed beard | derek |
+| woman-casual-2 | 419 | Priya Nair, 32, Indian American: teal knit, charcoal trousers, flats; long wavy black hair | priya |
+| woman-suit | 422 | Maya Chen, 43, Chinese American: navy pantsuit, white blouse; a black bob, one side behind the ear | maya |
+| man-casual | 452 | Tom Becker, 49, German American: blue polo shirt, khakis, brown shoes; thinning sandy hair, glasses | tom |
+| man-casual-2 | 480 | Sam Reyes, 30, Filipino American: charcoal tee, black jeans, canvas shoes; a long fringe parted in the middle, a wisp of a beard | sam |
+| woman-formal-2 | 393 | Linda Park, 54, Korean American: dark teal jacket, cream blouse, black trousers; short set hair, glasses | linda |
+| man-suit | 397 | Greg Whitfield, 57, the client: navy suit, red tie; silver hair parted at the side | greg |
+| woman-casual | 414 | Gloria, 64, day cashier: green market cardigan over a cream tee, grey trousers, white trainers; a short grey afro, glasses | gloria |
+| man-worker | 437 | Mike, 20, Irish American: green market vest over a white shirt, jeans; ginger hair, freckles | mike |
+| man-hoodie-2 | 501 | Tyler, 17, weekend cashier: navy hoodie, black jeans, white trainers; a high fade | tyler |
+| man-suit-2 | 481 | Omar Haddad, 48, Lebanese American: a pharmacist's white coat over a blue shirt and tie, grey trousers; a full beard going grey, glasses | omar |
+| woman-formal | 475 | Grace Liu, 37, nurse practitioner: blue scrubs with a V neck, white trainers; a ponytail | grace |
+| woman-casual-3 | 489 | Rosa, 59, morning server: pink diner tee with a white apron, black trousers; greying hair in a bun | rosa |
+| woman-punk | 433 | Marisol, 23, evening server: pink diner tee with a black apron, black trousers; black hair to the shoulders, a teal streak | marisol |
+| man-adventurer | 517 | Hector, 35, weekend server: white tee with a red apron, black trousers; hair swept up, a moustache | hector |
+| woman-suit-3 | 444 | Naomi, 41, host at the Harbor Grill: black suit over a gold blouse; braids wound up into a knot | naomi |
+| man-suit-3 | 536 | Theo, 36, server and bartender, Greek American: black waistcoat over a white shirt, a long black apron; dark curls, a short beard | theo |
+| woman-adventurer-2 | 445 | Nina, 28, barista: mustard tee with a brown apron, jeans; big brown curls | nina |
+| woman-adventurer | 412 | Jess, 26, weekend barista: olive shirt worn open over a cream tee, light jeans, brown shoes; red hair with a straight fringe | jess |
+| man-farmer | 478 | Carl, 72, retired bus mechanic: overalls over a red shirt, boots; white hair and beard | carl |
+| woman-formal-3 | 450 | Amy, 33, Vietnamese American: an airline's navy uniform, a red neckerchief; a low bun | amy |
+| woman-suit-2 | 444 | Kelly, 31, hotel front desk: a hotel's burgundy suit; long blond hair behind one ear | kelly |
+| man-worker-2 | 453 | Officer Lee, 46, airport security: blue uniform shirt with a badge, navy trousers; clipped hair, a moustache | lee |
+| man-street-1 | 468 | a Sikh neighbour, 40s: grey-blue jacket, navy trousers, a blue turban; a full beard | 거리의 행인 |
+| man-street-2 | 454 | a Japanese American grandfather, 70s: fawn sweater, grey trousers; cropped silver hair, glasses | 거리의 행인 |
+| man-street-3 | 424 | a man on his way to work, 30s: charcoal suit, open-necked blue shirt; long locs, a short beard | 거리의 행인 |
+| man-street-4 | 547 | a runner, 40s: orange running tee, dark track trousers, trainers; sandy hair, a short beard | 거리의 행인, 조깅 상대 |
+| woman-street-1 | 431 | a student, 20s: sage tunic, brown trousers, a sand-coloured headscarf | 거리의 행인 |
+| woman-street-2 | 396 | a retired teacher, 70s: lilac cardigan, taupe trousers, white shoes; short white hair, glasses | 거리의 행인 |
+| woman-street-3 | 442 | a runner, 20s: blue running top, black tights, orange trainers; long box braids | 거리의 행인, 조깅 상대 |
 
 ## city — 48개, 2393 KB (city-kit-commercial 2.1 + city-kit-suburban 2.0)
 

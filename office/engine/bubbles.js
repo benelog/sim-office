@@ -12,6 +12,7 @@ function say(who, text, ko, secs) {
   b.textContent = tr(text, ko);
   b.classList.remove('hide');
   clearTimeout(b.timer);
+  speak(a, text, secs);                  // the lips move (engine/person.js)
   b.timer = setTimeout(() => b.classList.add('hide'), (secs || Math.max(2.6, text.length * 0.075)) * 1000);
 }
 const hideBubbles = () => Object.values(bubbles).forEach(b => b.classList.add('hide'));
